@@ -135,7 +135,7 @@
     gap: 10px;
     transition: box-shadow 0.2s, background-color 0.3s, border-color 0.3s, padding 0.3s, gap 0.3s;
     cursor: grab;
-    position: relative; /* Dôležité pre absolútne pozicovanie progress baru */
+    position: relative;
   }
   .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
   .card:active { cursor: grabbing; }
@@ -460,21 +460,40 @@ if ('serviceWorker' in navigator) {
 
 // ─── CONFIG & STATE ────────────────────────────────────────────────────────
 const URL = 'https://script.google.com/macros/s/AKfycbx9NA0L-qwQbOMo56cndQx2ov1M8OLIXIx3dpwnrZzC2VDK3M8DjECEMTshmtWIJWNc/exec';
+
+// Detekcia TMAMÉHO REŽIMU (Systém vs. LocalStorage)
+const savedDarkMode = localStorage.getItem('darkMode');
+const systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+const initialDarkMode = savedDarkMode !== null ? savedDarkMode === 'true' : systemPrefersDark;
+
 let CONFIG = {
   interval: parseInt(localStorage.getItem('interval') || '2'),
   threshold: parseInt(localStorage.getItem('threshold') || '50'),
-  darkMode: localStorage.getItem('darkMode') === 'true',
+  darkMode: initialDarkMode,
   compactMode: localStorage.getItem('compactMode') === 'true',
   grid: localStorage.getItem('grid') || '3x5'
 };
+
 let refreshTimer = null;
 let isInitialLoad = true;
 let isDragging = false; 
 
+// Aplikovanie stavov na DOM
 if (CONFIG.darkMode) { document.body.classList.add('dark-theme'); document.getElementById('cfgDarkMode').checked = true; }
 if (CONFIG.compactMode) { document.body.classList.add('compact-mode'); document.getElementById('cfgCompactMode').checked = true; }
 if (CONFIG.grid === '2x6') { document.body.classList.add('grid-2x6'); document.getElementById('cfgGrid').value = '2x6'; }
 if (CONFIG.grid === '4x3') { document.body.classList.add('grid-4x3'); document.getElementById('cfgGrid').value = '4x3'; }
+
+// Listener pre automatickú zmenu, ak užívateľ prepne tmavý režim priamo v OS
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  // Zmení sa len v prípade, ak si to užívateľ predtým ručne nenastavil v paneli Nastavenia
+  if (localStorage.getItem('darkMode') === null) {
+    CONFIG.darkMode = e.matches;
+    document.body.classList.toggle('dark-theme', CONFIG.darkMode);
+    const toggleEl = document.getElementById('cfgDarkMode');
+    if (toggleEl) toggleEl.checked = CONFIG.darkMode;
+  }
+});
 
 // ─── DEFINÍCIA CIEVOK A PREDVOLENÉ ROZLOŽENIE ──────────────────────────────
 const ALL_SPOOLS = {
@@ -551,9 +570,9 @@ function renderCard(spool, data, index, printerData) {
     const diffMs = new Date() - new Date(data.timestamp);
     const m = Math.max(0, Math.floor(diffMs / 60000));
     if (m === 0) timeText = "práve teraz";
-    else if (m < 60) timeText = `pred ${m} min`;
-    else if (m < 1440) timeText = `pred ${Math.floor(m/60)} hod`;
-    else timeText = `pred ${Math.floor(m/1440)} dňami`;
+    else if (m < 60) timeText = `pred ${m}min`;
+    else if (m < 1440) timeText = `pred ${Math.floor(m/60)}hod`;
+    else timeText = `pred ${Math.floor(m/1440)}dňami`;
     
     if (m >= 120) isTimeStale = true;
   } else if (hasData && data.ts) { timeText = data.ts; }
@@ -603,7 +622,6 @@ function renderCard(spool, data, index, printerData) {
 
 // ─── DRAG & DROP INITIALIZATION ────────────────────────────────────────────
 function initSortable() {
-  // Inicializujeme Drag & Drop iba ak nie sme na mobilnom zariadeni
   if (window.innerWidth <= 768) {
     return;
   }
@@ -630,8 +648,6 @@ function saveLayoutOrder() {
   currentLayout['row-xl'] = Array.from(document.getElementById('row-xl').children).map(c => c.dataset.id);
   currentLayout['row-xl2'] = Array.from(document.getElementById('row-xl2').children).map(c => c.dataset.id);
   localStorage.setItem('layoutOrder', JSON.stringify(currentLayout));
-  
-  // Po každom presunutí skontrolujeme, či treba zobraziť tlačidlo
   updateResetButtonVisibility();
 }
 
@@ -739,7 +755,7 @@ function saveAndLoad() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  updateResetButtonVisibility(); // Skontrolujeme hneď po načítaní stránky
+  updateResetButtonVisibility(); 
   refreshData();
   setInterval(refreshData, CONFIG.interval * 60000);
 });
