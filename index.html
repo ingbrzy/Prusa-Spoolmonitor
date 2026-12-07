@@ -228,6 +228,7 @@
   .ps-finished  { background: #e8f5e9; color: #2e7d32; }
   .ps-idle      { background: #fff3e0; color: #e65100; }
   .ps-ready     { background: #e8f5e9; color: #2e7d32; }
+  .ps-busy      { background: #e1f5fe; color: #0277bd; }
   .ps-stopped   { background: #ffcdd2; color: #c62828; }
   .ps-error     { background: #ffcdd2; color: #c62828; }
   .ps-attention { background: #fff3e0; color: #e65100; }
@@ -240,6 +241,7 @@
   body.dark-theme .ps-finished  { background: #1b3a1f; color: #81c784; }
   body.dark-theme .ps-idle      { background: #3a1f00; color: #ffcc80; }
   body.dark-theme .ps-ready     { background: #1b3a1f; color: #81c784; }
+  body.dark-theme .ps-busy      { background: #0d2a3a; color: #81d4fa; }
   body.dark-theme .ps-stopped   { background: #3b0f0f; color: #ef9a9a; }
   body.dark-theme .ps-error     { background: #3b0f0f; color: #ef9a9a; }
   body.dark-theme .ps-attention { background: #3a1f00; color: #ffcc80; }
@@ -459,7 +461,7 @@ if ('serviceWorker' in navigator) {
 }
 
 // ─── CONFIG & STATE ────────────────────────────────────────────────────────
-const URL = 'https://script.google.com/macros/s/AKfycbx9NA0L-qwQbOMo56cndQx2ov1M8OLIXIx3dpwnrZzC2VDK3M8DjECEMTshmtWIJWNc/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbx9NA0L-qwQbOMo56cndQx2ov1M8OLIXIx3dpwnrZzC2VDK3M8DjECEMTshmtWIJWNc/exec';
 
 // Detekcia TMAMÉHO REŽIMU (Systém vs. LocalStorage)
 const savedDarkMode = localStorage.getItem('darkMode');
@@ -477,6 +479,22 @@ let CONFIG = {
 let refreshTimer = null;
 let isInitialLoad = true;
 let isDragging = false; 
+let isFetching = false;
+
+// Po koľkých minútach bez dát sa držiak / tlačiareň berie ako neaktívny
+const SPOOL_STALE_MIN   = 30;  // firmware posiela každých 10 min
+const PRINTER_STALE_MIN = 15;
+
+// ─── BEZPEČNOSŤ: escapovanie textu z tagov / Sheetu pred vložením do HTML ──
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeHex = c => /^[0-9A-Fa-f]{6}$/.test(String(c || '')) ? String(c) : 'FFFFFF';
+const toNum = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? null : n; };
+
+async function fetchJson(url) {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json(); // ak Apps Script vráti HTML chybu, toto vyhodí výnimku
+}
 
 // Aplikovanie stavov na DOM
 if (CONFIG.darkMode) { document.body.classList.add('dark-theme'); document.getElementById('cfgDarkMode').checked = true; }
@@ -526,14 +544,14 @@ function updateResetButtonVisibility() {
 }
 
 // ─── GAUGE DRAWING ─────────────────────────────────────────────────────────
-function createGaugeSVG(value, max) {
+function createGaugeSVG(value, max, threshold) {
   const pct = max > 0 ? Math.min(value / max, 1) : 0;
   const cx = 100, cy = 98, r = 74;
   const rad = Math.PI;
   const sx = cx + r * Math.cos(rad), sy = cy - r * Math.sin(rad);
   const ex = cx + r * Math.cos(0), ey = cy - r * Math.sin(0);
   const pathDef = `M ${sx} ${sy} A ${r} ${r} 0 1 1 ${ex} ${ey}`;
-  const color = value <= 0 ? 'var(--gauge-track)' : value < 100 ? 'var(--red)' : 'var(--orange)';
+  const color = value <= 0 ? 'var(--gauge-track)' : value < threshold ? 'var(--red)' : 'var(--orange)';
   const pathLength = 232.48;
   const targetOffset = pathLength * (1 - pct);
   const animStyle = isInitialLoad 
@@ -550,7 +568,7 @@ function createGaugeSVG(value, max) {
 function renderCard(spool, data, index, printerData) {
   const hasData = !!data;
   const weight = (hasData && data.weight !== null) ? data.weight : 0;
-  const isEmpty = !hasData || data.isEmpty || (data.staleMinutes > 120);
+  const isEmpty = !hasData || data.isEmpty || data.staleMinutes == null || data.staleMinutes > SPOOL_STALE_MIN;
   
   let statusClass = "status-ok", statusText = "OK";
   let isAlert = false;
@@ -561,8 +579,8 @@ function renderCard(spool, data, index, printerData) {
 
   const weightDisp = isEmpty ? "-" : weight.toLocaleString('sk', {minimumFractionDigits:1});
   const lengthDisp = isEmpty ? "-" : (data.length || 0).toLocaleString('sk', {minimumFractionDigits:1});
-  const material = isEmpty ? "-" : (data.material || "Neznámy");
-  const color = isEmpty ? "transparent" : `#${data.color}`;
+  const material = esc(isEmpty ? "-" : (data.material || "Neznámy"));
+  const color = isEmpty ? "transparent" : `#${safeHex(data.color)}`;
   
   let timeText = "-";
   let isTimeStale = false;
@@ -575,37 +593,42 @@ function renderCard(spool, data, index, printerData) {
     else timeText = `pred ${Math.floor(m/1440)}dňami`;
     
     if (m >= 120) isTimeStale = true;
-  } else if (hasData && data.ts) { timeText = data.ts; }
+  } else if (hasData && data.ts) { timeText = esc(data.ts); }
 
   const typeClass = 'type-' + spool.type.toLowerCase();
   const animClass = isInitialLoad ? ' animate-pop' : '';
   const alertClass = isAlert ? ' alert-pulse' : '';
   const animStyle = isInitialLoad ? `style="--delay: ${index * 0.05}s;"` : '';
 
-  let statsHtml = `<div class="stat-col"><span class="stat-label">Teplota</span><span class="stat-value${isEmpty ? ' empty' : ''}">${!isEmpty && data.temp ? data.temp+'°C' : '-'}</span></div>
+  let statsHtml = `<div class="stat-col"><span class="stat-label">Teplota</span><span class="stat-value${isEmpty ? ' empty' : ''}">${!isEmpty && data.temp != null ? esc(data.temp)+'°C' : '-'}</span></div>
                    <div class="stat-col"><span class="stat-label">Dĺžka (m)</span><span class="stat-value${isEmpty ? ' empty' : ''}">${lengthDisp}</span></div>
-                   <div class="stat-col"><span class="stat-label">Vlhkosť</span><span class="stat-value${isEmpty ? ' empty' : ''}">${!isEmpty && data.hum ? data.hum+'%' : '-'}</span></div>`;
+                   <div class="stat-col"><span class="stat-label">Vlhkosť</span><span class="stat-value${isEmpty ? ' empty' : ''}">${!isEmpty && data.hum != null ? esc(data.hum)+'%' : '-'}</span></div>`;
 
   const gaugeVal = isEmpty ? 0 : weight;
 
   let printerStatusHtml = '';
   let printProgressHtml = '';
   if (printerData) {
-    const st = (printerData.state || 'UNKNOWN').toLowerCase();
-    const stLabels = { printing: 'Tlačí', paused: 'Pauza', finished: 'Hotovo', idle: 'Idle', ready: 'Ready', stopped: 'Zastavená', error: 'Chyba', attention: '! Pozor', offline: 'Offline', unknown: '—' };
-    const label = stLabels[st] || st;
-    const progressText = (st === 'printing' && printerData.progress != null) ? ` ${printerData.progress}%` : '';
+    // Ak Raspberry Pi dlho neposlalo stav, neukazuj starý "Tlačí", ale Offline
+    const printerStale = printerData.staleMinutes == null || printerData.staleMinutes > PRINTER_STALE_MIN;
+    const stLabels = { printing: 'Tlačí', paused: 'Pauza', finished: 'Hotovo', idle: 'Idle', ready: 'Ready', busy: 'Zaneprázdnená', stopped: 'Zastavená', error: 'Chyba', attention: '! Pozor', offline: 'Offline', unknown: '—' };
+    let st = printerStale ? 'offline' : String(printerData.state || 'UNKNOWN').toLowerCase();
+    if (!stLabels[st]) st = 'unknown';
+    const label = stLabels[st];
+    const progress = toNum(printerData.progress);
+    const progressPct = progress == null ? null : Math.max(0, Math.min(100, Math.round(progress)));
+    const progressText = (st === 'printing' && progressPct != null) ? ` ${progressPct}%` : '';
     
     printerStatusHtml = `<span class="printer-status ps-${st}"><span class="ps-dot"></span>${label}${progressText}</span>`;
-    if (st === 'printing' && printerData.progress != null) {
-      printProgressHtml = `<div class="print-progress-bar"><div class="print-progress-fill" style="width:${printerData.progress}%"></div></div>`;
+    if (st === 'printing' && progressPct != null) {
+      printProgressHtml = `<div class="print-progress-bar"><div class="print-progress-fill" style="width:${progressPct}%"></div></div>`;
     }
   }
 
-  return `<div class="card ${typeClass}${isEmpty ? ' empty-holder' : ''}${animClass}${alertClass}" data-id="${spool.id}" ${animStyle}>
+  return `<div class="card ${typeClass}${isEmpty ? ' empty-holder' : ''}${animClass}${alertClass}" data-id="${esc(spool.id)}" ${animStyle}>
     <div class="card-header"><span class="printer-type">${spool.type}</span><span class="printer-name">${spool.label}</span>${printerStatusHtml}</div>
     ${printProgressHtml}
-    <div class="gauge-container">${createGaugeSVG(gaugeVal, 1000)}
+    <div class="gauge-container">${createGaugeSVG(gaugeVal, 1000, CONFIG.threshold)}
       <div class="gauge-value" style="color:${weight < CONFIG.threshold && !isEmpty ? 'var(--red)' : 'var(--dark)'}">
         <span class="val-text">${weightDisp}</span><span class="val-label">Váha (g)</span>
       </div>
@@ -660,21 +683,23 @@ function resetLayout() {
 
 // ─── DATA FETCHING ─────────────────────────────────────────────────────────
 async function refreshData() {
-  if (isDragging) return; 
+  if (isDragging || isFetching) return; 
+  isFetching = true;
 
   document.getElementById('refreshDot').style.background = '#ff9800';
   try {
     const [spoolRes, printerRes] = await Promise.allSettled([
-      fetch(URL + '?action=getData'),
-      fetch(URL + '?action=getPrinterStatus')
+      fetchJson(API_URL + '?action=getData'),
+      fetchJson(API_URL + '?action=getPrinterStatus')
     ]);
 
-    const json = spoolRes.status === 'fulfilled' ? await spoolRes.value.json() : {};
+    if (spoolRes.status !== 'fulfilled') throw spoolRes.reason;
+    const json = spoolRes.value || {};
     const map = {};
     
     for (const [id, data] of Object.entries(json)) {
       if (data && typeof data === 'object') {
-        map[id] = { ...data, weight: parseFloat(data.weight) || 0, length: parseFloat(data.length) || 0, ts: data.timestamp ? new Date(data.timestamp).toLocaleTimeString('sk') : '-' };
+        map[id] = { ...data, weight: toNum(data.weight) || 0, length: toNum(data.length) || 0, ts: data.timestamp ? new Date(data.timestamp).toLocaleTimeString('sk') : '-' };
       }
     }
 
@@ -689,10 +714,7 @@ async function refreshData() {
 
     const printerMap = {};
     if (printerRes.status === 'fulfilled') {
-      try {
-        const pJson = await printerRes.value.json();
-        (pJson.printers || []).forEach(p => printerMap[p.printer_id] = p);
-      } catch(e) {}
+      ((printerRes.value || {}).printers || []).forEach(p => printerMap[p.printer_id] = p);
     }
 
     ['row-mk3s', 'row-xl', 'row-xl2'].forEach(rowId => {
@@ -702,6 +724,7 @@ async function refreshData() {
     });
     
     document.getElementById('lastUpdate').textContent = 'Aktualizované: ' + new Date().toLocaleTimeString('sk');
+    document.getElementById('refreshDot').style.background = '#4caf50';
     if (isInitialLoad) {
       setTimeout(() => {
         document.getElementById('loadingOverlay').classList.add('hidden');
@@ -711,9 +734,13 @@ async function refreshData() {
     }
   } catch (e) {
     console.error(e);
-    document.getElementById('lastUpdate').textContent = 'Chyba pripojenia';
+    document.getElementById('lastUpdate').textContent = 'Chyba pripojenia (' + new Date().toLocaleTimeString('sk') + ')';
+    document.getElementById('refreshDot').style.background = '#d32f2f';
+    // Pri chybe nenechaj stránku navždy na loaderi
+    document.getElementById('loadingOverlay').classList.add('hidden');
+  } finally {
+    isFetching = false;
   }
-  document.getElementById('refreshDot').style.background = '#4caf50';
 }
 
 // ─── UI CONTROLS ───────────────────────────────────────────────────────────
@@ -758,6 +785,8 @@ window.addEventListener('DOMContentLoaded', () => {
   updateResetButtonVisibility(); 
   refreshData();
   setInterval(refreshData, CONFIG.interval * 60000);
+  // Po návrate na kartu / odomknutí mobilu hneď obnov dáta
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshData(); });
 });
 </script>
 </body>
