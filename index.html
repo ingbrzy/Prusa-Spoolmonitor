@@ -519,7 +519,7 @@ const DEFAULT_LAYOUT = {
 
 let currentLayout = JSON.parse(localStorage.getItem('layoutOrder')) || JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
 
-// ─── LOGIKA ZOBRAZENIA TLAČIDLA RESET ──────────────────────────────────────
+// ─── LOGIKA ZOBRAZENIA TLAČIdDLA RESET ──────────────────────────────────────
 function updateResetButtonVisibility() {
   const isModified = JSON.stringify(currentLayout) !== JSON.stringify(DEFAULT_LAYOUT);
   document.getElementById('resetBtn').style.display = isModified ? 'flex' : 'none';
