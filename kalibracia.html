@@ -67,7 +67,8 @@
   .step { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-top: 14px; display: grid; grid-template-columns: 250px 1fr; gap: 24px; align-items: center; }
   .step svg { width: 100%; height: auto; display: block; }
   .step-no { font-size: 13px; font-weight: 700; color: var(--accent-text); }
-  .leds { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+  .leds { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+  .then { align-self: center; font-size: 14px; color: var(--text-light); }
   .led-label { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; }
 
   /* TABUĽKY */
@@ -83,7 +84,7 @@
   .led-wait { animation: ledWait 1.2s infinite; }
   .led-busy { background: var(--led-red); box-shadow: 0 0 12px var(--led-red); }
   .led-ok { --c: var(--led-blue); animation: ledBlink .3s infinite; }
-  .led-fail { --c: var(--led-red); animation: ledBlink .16s infinite; }
+  .led-fail { --c: var(--led-red); animation: ledBlink .5s infinite; }
   .led-idle { background: var(--led-blue); box-shadow: 0 0 12px var(--led-blue); }
   @media (prefers-reduced-motion: reduce) {
     .led { animation: none; }
@@ -146,7 +147,7 @@
 
   <section id="postup">
     <h2>Postup</h2>
-    <p>Keď modrá pomaly bliká, je rad na tebe a máš na to 60&nbsp;sekúnd. Keď svieti červená, nedotýkaj sa cievky ani držiaka.</p>
+    <p>Monitor má jednu LED, ktorá svieti namodro alebo načerveno. Keď modrá pomaly bliká, je rad na tebe a máš na to 60&nbsp;sekúnd. Keď svieti červená, nedotýkaj sa cievky ani držiaka.</p>
     <div id="steps"></div>
   </section>
 
@@ -160,7 +161,7 @@
 
   <section id="chyby">
     <h2>Keď kalibrácia skončí chybou</h2>
-    <p>Červená 8× rýchlo blikne a nič sa neuloží. Skúsiš to znova tak, že cievku zložíš z držiaka a znova nasadíš. Príčinu nájdeš v Serial výpise v riadku, ktorý začína <code>[Kalib] CHYBA</code> alebo <code>[Kalib] TIMEOUT</code>.</p>
+    <p>LED bliká načerveno asi 10&nbsp;sekúnd a nič sa neuloží. Keď LED prestane blikať, cievku zlož, počkaj aspoň 5 sekúnd a znova ju nasaď. Príčinu nájdeš v Serial výpise v riadku, ktorý začína <code>[Kalib] CHYBA</code> alebo <code>[Kalib] TIMEOUT</code>.</p>
     <table>
       <thead><tr><th>Hláška</th><th>Príčina</th><th>Riešenie</th></tr></thead>
       <tbody id="errorRows"></tbody>
@@ -186,8 +187,8 @@
 const LEDS = {
   wait: 'Modrá pomaly bliká',
   busy: 'Červená svieti',
-  ok:   'Modrá 5× rýchlo blikne',
-  fail: 'Červená 8× rýchlo blikne',
+  ok:   'Modrá rýchlo bliká',
+  fail: 'Červená bliká',
   idle: 'Modrá svieti'
 };
 const ledLabel = k => `<span class="led-label"><span class="led led-${k}"></span>${LEDS[k]}</span>`;
@@ -226,13 +227,13 @@ const STEPS = [
   { no: 'Krok 2', title: 'Nasaď cievku späť', arrow: 'on', leds: ['wait', 'busy'],
     text: 'Počkaj, kým modrá znova začne pomaly blikať, a nasaď cievku. Monitor počká 8 sekúnd na usadenie a zmeria ju.' },
   { no: 'Krok 3', title: 'Zlož ju a nasaď ešte raz', arrow: 'swap', leds: ['wait', 'busy'],
-    text: 'Toto je overenie: výsledok musí sedieť na ±2 g. Cievku nasaď vždy na rovnaké miesto držiaka, aby voľne visela a ničoho sa nedotýkala.' },
+    text: 'Toto je overenie: výsledok musí sedieť na ±2 g. Držiak nechaj aspoň 3 sekundy prázdny, aby si monitor zloženie všimol. Cievku nasaď vždy na rovnaké miesto držiaka, aby voľne visela a ničoho sa nedotýkala.' },
   { no: 'Hotovo', title: 'Zlož kalibračnú cievku', arrow: '', leds: ['ok', 'idle'],
-    text: 'Päť rýchlych modrých bliknutí znamená, že kalibrácia je uložená. Monitor cievku ešte odváži a pošle do tabuľky ako každú inú, potom ju zlož z držiaka.' }
+    text: 'Keď modrá asi 6 sekúnd rýchlo bliká, kalibrácia je uložená. Monitor cievku ešte odváži a pošle do tabuľky ako každú inú, potom ju zlož z držiaka.' }
 ];
 document.getElementById('steps').innerHTML = STEPS.map(s => `<div class="step">
   ${drawHolder(s.arrow)}
-  <div><div class="step-no">${s.no}</div><h3>${s.title}</h3><p>${s.text}</p><div class="leds">${s.leds.map(ledLabel).join('')}</div></div>
+  <div><div class="step-no">${s.no}</div><h3>${s.title}</h3><p>${s.text}</p><div class="leds">${s.leds.map(ledLabel).join('<span class="then">potom</span>')}</div></div>
 </div>`).join('');
 
 const row = (first, meaning, action, l1, l2) => `<tr><td>${first}</td><td data-l="${l1}">${meaning}</td><td data-l="${l2}">${action}</td></tr>`;
