@@ -64,7 +64,7 @@
   pre { background: #1a1a1a; color: #f0f0f0; border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 13px; margin-top: 14px; }
 
   /* KROKY */
-  .step { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-top: 14px; display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: center; }
+  .step { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-top: 14px; display: grid; grid-template-columns: 250px 1fr; gap: 24px; align-items: center; }
   .step svg { width: 100%; height: auto; display: block; }
   .step-no { font-size: 13px; font-weight: 700; color: var(--accent-text); }
   .leds { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
@@ -95,7 +95,7 @@
     h1 { font-size: 24px; }
     h2 { font-size: 20px; }
     .step { grid-template-columns: 1fr; gap: 12px; }
-    .step svg { max-width: 240px; margin: 0 auto; }
+    .step svg { max-width: 280px; margin: 0 auto; }
     thead { display: none; }
     tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--border); }
     tr:last-child { border-bottom: 0; }
@@ -120,7 +120,7 @@
 
 <main>
   <h1>Kalibrácia váhy trvá asi 3 minúty</h1>
-  <p>Spustí sa sama, keď na stojan položíš kalibračnú cievku. Nové hodnoty sa uložia, len ak prejdú všetky kontroly a overenie sedí na ±2&nbsp;g. Pri akejkoľvek chybe ostane stará kalibrácia.</p>
+  <p>Spustí sa sama, keď na držiak cievky nasadíš kalibračnú cievku. Nové hodnoty sa uložia, len ak prejdú všetky kontroly a overenie sedí na ±2&nbsp;g. Pri akejkoľvek chybe ostane stará kalibrácia.</p>
   <nav class="jump" aria-label="Časti návodu">
     <a href="#priprava">Príprava</a>
     <a href="#postup">Postup</a>
@@ -135,7 +135,7 @@
     <div class="panel">
       <ol>
         <li>Odváž celú cievku (cievka + filament) na kuchynskej váhe s presnosťou na 1&nbsp;g.</li>
-        <li>Polož ju na stojan a v Serial výpise nájdi UID tagu: 16 znakov, začína <code>E004</code>.</li>
+        <li>Nasaď ju na držiak a v Serial výpise nájdi UID tagu: 16 znakov, začína <code>E004</code>.</li>
         <li>Zapíš obe hodnoty do firmvéru (sekcia 4) a nahraj ho cez USB alebo OTA.</li>
         <li>Z tejto cievky netlač. Ak predsa tlačíš, pred ďalšou kalibráciou ju odváž znova a uprav hmotnosť vo firmvéri.</li>
       </ol>
@@ -146,7 +146,7 @@
 
   <section id="postup">
     <h2>Postup</h2>
-    <p>Keď modrá pomaly bliká, je rad na tebe a máš na to 60&nbsp;sekúnd. Keď svieti červená, nedotýkaj sa stojana ani stola.</p>
+    <p>Keď modrá pomaly bliká, je rad na tebe a máš na to 60&nbsp;sekúnd. Keď svieti červená, nedotýkaj sa cievky ani držiaka.</p>
     <div id="steps"></div>
   </section>
 
@@ -160,7 +160,7 @@
 
   <section id="chyby">
     <h2>Keď kalibrácia skončí chybou</h2>
-    <p>Červená 8× rýchlo blikne a nič sa neuloží. Skúsiš to znova tak, že cievku zdvihneš a opäť položíš. Príčinu nájdeš v Serial výpise v riadku, ktorý začína <code>[Kalib] CHYBA</code> alebo <code>[Kalib] TIMEOUT</code>.</p>
+    <p>Červená 8× rýchlo blikne a nič sa neuloží. Skúsiš to znova tak, že cievku zložíš z držiaka a znova nasadíš. Príčinu nájdeš v Serial výpise v riadku, ktorý začína <code>[Kalib] CHYBA</code> alebo <code>[Kalib] TIMEOUT</code>.</p>
     <table>
       <thead><tr><th>Hláška</th><th>Príčina</th><th>Riešenie</th></tr></thead>
       <tbody id="errorRows"></tbody>
@@ -170,12 +170,12 @@
   <section id="potom">
     <h2>Po kalibrácii</h2>
     <div class="panel">
-      <h3>Odlož kalibračnú cievku</h3>
-      <p>Ak ostane na stojane, po plánovanom reštarte (každých 35 minút) sa kalibrácia spustí znova a po minúte skončí chybou. Nič sa neuloží, len to zbytočne bliká.</p>
+      <h3>Zlož kalibračnú cievku</h3>
+      <p>Ak ostane na držiaku, po plánovanom reštarte (každých 35 minút) sa kalibrácia spustí znova a po minúte skončí chybou. Nič sa neuloží, len to zbytočne bliká.</p>
       <h3>Nula sa dolaďuje sama</h3>
-      <p>Po odobratí cievky a každých 30 minút pri prázdnom stojane. Stane sa to len pri pokojnej váhe pod 30&nbsp;g, takže cievka bez tagu ju nepokazí.</p>
+      <p>Po odobratí cievky a každých 30 minút pri prázdnom držiaku. Stane sa to len pri pokojnej váhe pod 30&nbsp;g, takže cievka bez tagu ju nepokazí.</p>
       <h3>Kedy kalibrovať znova</h3>
-      <p>Po zásahu do mechaniky (tenzometer, držiak, skrutky), po presťahovaní stojana, alebo keď monitor ukazuje o viac ako pár gramov inú hmotnosť než kuchynská váha.</p>
+      <p>Po zásahu do mechaniky (senzor, držiak cievky, skrutky), po premiestnení zariadenia, alebo keď monitor ukazuje o viac ako pár gramov inú hmotnosť než kuchynská váha.</p>
       <h3>Kalibrácia sa nestratí</h3>
       <p>Prežije reštart aj nový firmvér. Vymaže ju len „Erase All Flash“ v Arduino IDE.</p>
     </div>
@@ -192,64 +192,67 @@ const LEDS = {
 };
 const ledLabel = k => `<span class="led-label"><span class="led led-${k}"></span>${LEDS[k]}</span>`;
 
-// Nákres stojana. arrow: 'up' = zdvihni, 'down' = polož, '' = prázdny stojan
-function drawStand(arrow, led) {
-  const lift = arrow === 'up' ? -34 : -22;
-  const spool = arrow ? `<g transform="translate(0,${lift})">
-      <circle cx="130" cy="102" r="70" fill="#2a2a2a"/><circle cx="130" cy="102" r="62" fill="#E8500A"/>
-      <circle cx="130" cy="102" r="62" fill="none" stroke="#b93d05" stroke-width="2" stroke-dasharray="2 5"/>
-      <circle cx="130" cy="102" r="26" fill="#2a2a2a"/><circle cx="130" cy="102" r="12" fill="#d9d2cc"/>
-      <rect x="114" y="86" width="12" height="8" rx="2" fill="#7fd1ff" transform="rotate(-20 120 90)"/>
+// Nákres držiaka zboku: vpravo senzor váhy, z neho trčí držiak cievky (valec), na ktorý sa cievka nastokne.
+// arrow: 'on' = nasaď, 'off' = zlož, 'swap' = zlož a znova nasaď, '' = prázdny držiak
+function drawHolder(arrow) {
+  const arrows = {
+    on: ['M62 62h72m-15-15l15 15-15 15'],
+    off: ['M134 62h-72m15-15l-15 15 15 15'],
+    swap: ['M134 30h-72m15-15l-15 15 15 15', 'M62 70h72m-15-15l15 15-15 15']
+  }[arrow] || [];
+  const spool = arrow ? `<g>
+      <rect x="-54" y="37" width="80" height="136" fill="#E8500A"/>
+      <path d="M-42 37v136M-30 37v136M-18 37v136M-6 37v136M6 37v136M18 37v136" stroke="#b93d05" stroke-width="2"/>
+      <rect x="-62" y="22" width="10" height="166" rx="3" fill="#2a2a2a" stroke="#777"/>
+      <rect x="24" y="22" width="10" height="166" rx="3" fill="#2a2a2a" stroke="#777"/>
+      <path d="M-62 90h96M-62 120h96" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>
     </g>`
-    : `<circle cx="130" cy="102" r="70" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-dasharray="6 6"/>`;
-  const arrowPath = { up: 'M228 120v-70m-14 14l14-14 14 14', down: 'M228 40v70m-14-14l14 14 14-14' }[arrow];
-  return `<svg viewBox="0 -8 260 234" aria-hidden="true">
-    <rect x="34" y="196" width="192" height="16" rx="5" fill="#555"/>
-    <rect x="70" y="150" width="120" height="14" rx="4" fill="#8f8f8f"/>
-    <rect x="108" y="164" width="44" height="32" rx="3" fill="#b7b7b7"/>
-    <rect x="76" y="138" width="16" height="16" rx="7" fill="#666"/><rect x="168" y="138" width="16" height="16" rx="7" fill="#666"/>
-    <rect x="44" y="174" width="40" height="20" rx="3" fill="#1d5d3a"/><text x="64" y="188" text-anchor="middle" font-size="11" fill="#d8f5e4">NFC</text>
-    <foreignObject x="190" y="164" width="36" height="32"><div xmlns="http://www.w3.org/1999/xhtml" class="led led-${led}" style="width:20px;height:20px;margin:6px 8px"></div></foreignObject>
+    : `<rect x="92" y="22" width="96" height="166" rx="3" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 6"/>`;
+  return `<svg viewBox="-70 6 330 190" aria-hidden="true">
+    <rect x="66" y="93" width="150" height="24" rx="3" fill="#b7b7b7" stroke="#777"/>
+    <rect x="214" y="68" width="30" height="74" rx="3" fill="#666"/>
+    <text x="140" y="140" text-anchor="middle" font-size="14" fill="currentColor">držiak cievky</text>
+    <text x="229" y="164" text-anchor="middle" font-size="14" fill="currentColor">senzor</text>
     ${spool}
-    ${arrowPath ? `<path d="${arrowPath}" stroke="#E8500A" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${arrows.map(d => `<path d="${d}" stroke="#E8500A" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
   </svg>`;
 }
 
 const STEPS = [
-  { no: 'Štart', title: 'Polož kalibračnú cievku', arrow: 'down', leds: ['busy'],
+  { no: 'Štart', title: 'Nasaď kalibračnú cievku na držiak', arrow: 'on', leds: ['busy'],
     text: 'Monitor prečíta tag a spustí kalibráciu.' },
-  { no: 'Krok 1', title: 'Zdvihni cievku a nechaj stojan prázdny', arrow: 'up', leds: ['wait', 'busy'],
-    text: 'Odlož cievku mimo stojana. Monitor počká 5 sekúnd na upokojenie a zmeria nulu.' },
-  { no: 'Krok 2', title: 'Polož cievku späť', arrow: 'down', leds: ['wait', 'busy'],
-    text: 'Počkaj, kým modrá znova začne pomaly blikať, a polož cievku. Monitor počká 8 sekúnd na usadenie a zmeria ju.' },
-  { no: 'Krok 3', title: 'Zdvihni ju a polož ešte raz', arrow: 'up', leds: ['wait', 'busy'],
-    text: 'Toto je overenie: výsledok musí sedieť na ±2 g. Cievku ukladaj vždy rovnako, vycentrovanú a bez opretia o rám.' },
-  { no: 'Hotovo', title: 'Odlož kalibračnú cievku', arrow: '', leds: ['ok', 'idle'],
-    text: 'Päť rýchlych modrých bliknutí znamená, že kalibrácia je uložená. Monitor cievku ešte odváži a pošle do tabuľky ako každú inú, potom ju odlož.' }
+  { no: 'Krok 1', title: 'Zlož cievku a nechaj držiak prázdny', arrow: 'off', leds: ['wait', 'busy'],
+    text: 'Stiahni cievku z držiaka a odlož ju bokom. Monitor počká 5 sekúnd na upokojenie a zmeria nulu.' },
+  { no: 'Krok 2', title: 'Nasaď cievku späť', arrow: 'on', leds: ['wait', 'busy'],
+    text: 'Počkaj, kým modrá znova začne pomaly blikať, a nasaď cievku. Monitor počká 8 sekúnd na usadenie a zmeria ju.' },
+  { no: 'Krok 3', title: 'Zlož ju a nasaď ešte raz', arrow: 'swap', leds: ['wait', 'busy'],
+    text: 'Toto je overenie: výsledok musí sedieť na ±2 g. Cievku nasaď vždy na rovnaké miesto držiaka, aby voľne visela a ničoho sa nedotýkala.' },
+  { no: 'Hotovo', title: 'Zlož kalibračnú cievku', arrow: '', leds: ['ok', 'idle'],
+    text: 'Päť rýchlych modrých bliknutí znamená, že kalibrácia je uložená. Monitor cievku ešte odváži a pošle do tabuľky ako každú inú, potom ju zlož z držiaka.' }
 ];
 document.getElementById('steps').innerHTML = STEPS.map(s => `<div class="step">
-  ${drawStand(s.arrow, s.leds[0])}
+  ${drawHolder(s.arrow)}
   <div><div class="step-no">${s.no}</div><h3>${s.title}</h3><p>${s.text}</p><div class="leds">${s.leds.map(ledLabel).join('')}</div></div>
 </div>`).join('');
 
 const row = (first, meaning, action, l1, l2) => `<tr><td>${first}</td><td data-l="${l1}">${meaning}</td><td data-l="${l2}">${action}</td></tr>`;
 
 document.getElementById('ledRows').innerHTML = [
-  ['wait', 'Si na rade', 'Zdvihni alebo polož cievku podľa kroku, máš 60 s.'],
-  ['busy', 'Číta sa tag alebo sa meria', 'Čakaj a nedotýkaj sa stojana ani stola.'],
-  ['ok',   'Kalibrácia je uložená', 'Odlož kalibračnú cievku.'],
+  ['wait', 'Si na rade', 'Zlož alebo nasaď cievku podľa kroku, máš 60 s.'],
+  ['busy', 'Číta sa tag alebo sa meria', 'Čakaj a nedotýkaj sa cievky ani držiaka.'],
+  ['ok',   'Kalibrácia je uložená', 'Zlož kalibračnú cievku.'],
   ['fail', 'Chyba, nič sa neuložilo', 'Pozri hlášku v Serial výpise a skús znova.'],
   ['idle', 'Pokoj, bežný stav', 'Nič.']
 ].map(([k, m, a]) => row(ledLabel(k), m, a, 'Význam', 'Čo urobiť')).join('');
 
 document.getElementById('errorRows').innerHTML = [
-  ['TIMEOUT', 'Do 60 s nebola cievka zdvihnutá alebo položená.', 'Začni znova.'],
-  ['Prazdny stojan nestabilny', 'Vibrácie, prúdenie vzduchu alebo dotyk stola.', 'Upokoj okolie, vypni ventilátor.'],
-  ['Prazdny stojan vazi … g', 'Na stojane niečo leží, alebo je stará kalibrácia mimo o viac ako 50 g.', 'Uprac stojan. Pri prvej kalibrácii dočasne zvýš <code>CALIB_EMPTY_MAX_G</code>.'],
-  ['Meranie so cievkou nestabilne', 'Cievka sa hýbe alebo ešte kmitá.', 'Polož ju pokojne a nedotýkaj sa jej.'],
-  ['rawNet &lt;= 0', 'Tenzometer je zapojený opačne alebo cievka neleží na váhe.', 'Skontroluj kabeláž a mechaniku.'],
-  ['Zmena … %', 'Zmena o viac ako 10 %: posunutý tenzometer, zlá hmotnosť vo firmvéri alebo iná cievka.', 'Skontroluj hmotnosť a UID. Pri prvej kalibrácii dočasne zvýš <code>CALIB_MAX_CHANGE_PCT</code>.'],
-  ['Overenie mimo +-2', 'Cievka sa ukladá zakaždým inak alebo sa o niečo opiera.', 'Vycentruj ju a skontroluj, či sa nič nedotýka rámu.'],
+  ['TIMEOUT', 'Do 60 s nebola cievka zložená alebo nasadená.', 'Začni znova.'],
+  ['Prazdny stojan nestabilny', 'Vibrácie, prúdenie vzduchu alebo dotyk držiaka.', 'Upokoj okolie, vypni ventilátor.'],
+  ['Prazdny stojan vazi … g', 'Na držiaku niečo visí, alebo je stará kalibrácia mimo o viac ako 50 g.', 'Daj z držiaka všetko dole. Pri prvej kalibrácii dočasne zvýš <code>CALIB_EMPTY_MAX_G</code>.'],
+  ['Meranie so cievkou nestabilne', 'Cievka sa hýbe alebo ešte kmitá.', 'Nechaj ju ustáliť a nedotýkaj sa jej.'],
+  ['rawNet &lt;= 0', 'Senzor je zapojený opačne alebo cievka nie je na držiaku.', 'Skontroluj kabeláž a mechaniku.'],
+  ['Zmena … %', 'Zmena o viac ako 10 %: posunutý senzor, zlá hmotnosť vo firmvéri alebo iná cievka.', 'Skontroluj hmotnosť a UID. Pri prvej kalibrácii dočasne zvýš <code>CALIB_MAX_CHANGE_PCT</code>.'],
+  ['Overenie mimo +-2', 'Cievka je zakaždým nasadená inak alebo sa o niečo opiera.', 'Nasaď ju na rovnaké miesto a skontroluj, či voľne visí.'],
   ['HX711 neodpoveda / nie je ready', 'Odpojený alebo zle zapojený HX711.', 'Skontroluj vodiče DT/SCK a napájanie.']
 ].map(([m, c, f]) => row(`<code>${m}</code>`, c, f, 'Príčina', 'Riešenie')).join('');
 
