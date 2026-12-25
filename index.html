@@ -547,16 +547,25 @@ function createGaugeSVG(value, max) {
   </svg>`;
 }
 
+// ─── VEK MERANIA ───────────────────────────────────────────────────────────
+const STALE_MINUTES = 120; // staršie meranie už neplatí, karta ukáže len pomlčky
+
+function isStale(data) {
+  return !!data && !!data.timestamp && (new Date() - new Date(data.timestamp)) >= STALE_MINUTES * 60000;
+}
+
 // ─── CARD RENDERING ────────────────────────────────────────────────────────
 function renderCard(spool, data, index, printerData) {
   const hasData = !!data;
   const weight = (hasData && data.weight !== null) ? data.weight : 0;
-  const isEmpty = !hasData || data.isEmpty || (data.staleMinutes > 120);
+  const isTimeStale = isStale(data);
+  const isEmpty = !hasData || data.isEmpty || isTimeStale;
   
   let statusClass = "status-ok", statusText = "OK";
   let isAlert = false;
 
-  if (isEmpty) { statusClass = "status-empty"; statusText = "Prázdny držiak"; isAlert = true; }
+  if (isTimeStale) { statusClass = "status-empty"; statusText = "Neaktuálne dáta"; isAlert = true; }
+  else if (isEmpty) { statusClass = "status-empty"; statusText = "Prázdny držiak"; isAlert = true; }
   else if (weight === 0) { statusClass = "status-empty"; statusText = "Prázdna cievka"; isAlert = true; }
   else if (weight < CONFIG.threshold) { statusClass = "status-low"; statusText = "Málo filamentu"; isAlert = true; }
 
@@ -566,7 +575,6 @@ function renderCard(spool, data, index, printerData) {
   const color = isEmpty ? "transparent" : `#${data.color}`;
   
   let timeText = "-";
-  let isTimeStale = false;
   if (hasData && data.timestamp) {
     const diffMs = new Date() - new Date(data.timestamp);
     const m = Math.max(0, Math.floor(diffMs / 60000));
@@ -574,8 +582,6 @@ function renderCard(spool, data, index, printerData) {
     else if (m < 60) timeText = `pred ${m}min`;
     else if (m < 1440) timeText = `pred ${Math.floor(m/60)}hod`;
     else timeText = `pred ${Math.floor(m/1440)}dňami`;
-    
-    if (m >= 120) isTimeStale = true;
   } else if (hasData && data.ts) { timeText = data.ts; }
 
   const typeClass = 'type-' + spool.type.toLowerCase();
@@ -679,14 +685,17 @@ async function refreshData() {
       }
     }
 
-    if (map['spool-XL05']) {
-      ['spool-XL01','spool-XL02','spool-XL03','spool-XL04'].forEach(id => {
-        if (map[id]) { map[id].temp = map['spool-XL05'].temp; map[id].hum = map['spool-XL05'].hum; }
+    // Spoločný senzor teploty a vlhkosti; zo starého merania sa hodnoty nepreberajú
+    const shareClimate = (sourceId, targetIds) => {
+      const source = map[sourceId];
+      if (!source) return;
+      const stale = isStale(source);
+      targetIds.forEach(id => {
+        if (map[id]) { map[id].temp = stale ? null : source.temp; map[id].hum = stale ? null : source.hum; }
       });
-    }
-    if (map['spool-XL2-01']) {
-      if (map['spool-XL2-02']) { map['spool-XL2-02'].temp = map['spool-XL2-01'].temp; map['spool-XL2-02'].hum = map['spool-XL2-01'].hum; }
-    }
+    };
+    shareClimate('spool-XL05', ['spool-XL01', 'spool-XL02', 'spool-XL03', 'spool-XL04']);
+    shareClimate('spool-XL2-01', ['spool-XL2-02']);
 
     const printerMap = {};
     if (printerRes.status === 'fulfilled') {
