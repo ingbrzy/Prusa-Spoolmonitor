@@ -2,6 +2,7 @@ const CACHE_NAME = 'filament-monitor-v1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './kalibracia.html',
   './manifest.json',
   './MAS.png',
   './prusa.svg'
