@@ -437,9 +437,10 @@
     <div class="refresh-indicator" id="refreshDot"></div>
     <span class="last-update" id="lastUpdate">Čakám na dáta...</span>
   </div>
-  <div style="display:flex; gap:8px;">
+  <div style="display:flex; flex-wrap:wrap; gap:8px;">
     <button id="resetBtn" class="btn-icon" onclick="resetLayout()" title="Obnoviť predvolené rozloženie cievok" style="display: none;">⟲ RESET</button>
     <button class="btn-icon" onclick="refreshData()">↻ OBNOVIŤ</button>
+    <button class="btn-icon" onclick="location.href='./kalibracia.html'" title="Návod na kalibráciu váhy">⚖ KALIBRÁCIA</button>
     <button class="btn-icon" onclick="openConfig()">⚙ NASTAVENIA</button>
   </div>
 </div>
