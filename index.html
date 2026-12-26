@@ -581,7 +581,7 @@ function renderCard(spool, data, index, printerData) {
     if (m === 0) timeText = "práve teraz";
     else if (m < 60) timeText = `pred ${m}min`;
     else if (m < 1440) timeText = `pred ${Math.floor(m/60)}hod`;
-    else timeText = `pred ${Math.floor(m/1440)}dňami`;
+    else timeText = `pred ${Math.floor(m/1440)} dňami`;
   } else if (hasData && data.ts) { timeText = data.ts; }
 
   const typeClass = 'type-' + spool.type.toLowerCase();
