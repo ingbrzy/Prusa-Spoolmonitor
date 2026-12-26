@@ -579,8 +579,8 @@ function renderCard(spool, data, index, printerData) {
     const diffMs = new Date() - new Date(data.timestamp);
     const m = Math.max(0, Math.floor(diffMs / 60000));
     if (m === 0) timeText = "práve teraz";
-    else if (m < 60) timeText = `pred ${m}min`;
-    else if (m < 1440) timeText = `pred ${Math.floor(m/60)}hod`;
+    else if (m < 60) timeText = `pred ${m} min`;
+    else if (m < 1440) timeText = `pred ${Math.floor(m/60)} hod`;
     else timeText = `pred ${Math.floor(m/1440)} dňami`;
   } else if (hasData && data.ts) { timeText = data.ts; }
 
