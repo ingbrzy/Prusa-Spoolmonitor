@@ -4,6 +4,7 @@ const ASSETS_TO_CACHE = [
   './index.html',
   './kalibracia.html',
   './grafy.html',
+  './spotreba.html',
   './manifest.json',
   './MAS.png',
   './prusa.svg'
