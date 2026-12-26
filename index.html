@@ -550,8 +550,12 @@ function createGaugeSVG(value, max) {
 // ─── VEK MERANIA ───────────────────────────────────────────────────────────
 const STALE_MINUTES = 120; // staršie meranie už neplatí, karta ukáže len pomlčky
 
+function isOld(timestamp) {
+  return !!timestamp && (new Date() - new Date(timestamp)) >= STALE_MINUTES * 60000;
+}
+
 function isStale(data) {
-  return !!data && !!data.timestamp && (new Date() - new Date(data.timestamp)) >= STALE_MINUTES * 60000;
+  return !!data && isOld(data.timestamp);
 }
 
 // ─── CARD RENDERING ────────────────────────────────────────────────────────
@@ -589,9 +593,14 @@ function renderCard(spool, data, index, printerData) {
   const alertClass = isAlert ? ' alert-pulse' : '';
   const animStyle = isInitialLoad ? `style="--delay: ${index * 0.05}s;"` : '';
 
-  let statsHtml = `<div class="stat-col"><span class="stat-label">Teplota</span><span class="stat-value${isEmpty ? ' empty' : ''}">${!isEmpty && data.temp ? data.temp+'°C' : '-'}</span></div>
+  // Senzor meria aj pri prázdnom držiaku, preto má teplota a vlhkosť vlastný čas merania
+  const hasClimate = hasData && (data.climateTimestamp ? !isOld(data.climateTimestamp) : !isEmpty);
+  const tempDisp = hasClimate && data.temp ? data.temp + '°C' : '-';
+  const humDisp = hasClimate && data.hum ? data.hum + '%' : '-';
+
+  let statsHtml = `<div class="stat-col"><span class="stat-label">Teplota</span><span class="stat-value${hasClimate ? '' : ' empty'}">${tempDisp}</span></div>
                    <div class="stat-col"><span class="stat-label">Dĺžka (m)</span><span class="stat-value${isEmpty ? ' empty' : ''}">${lengthDisp}</span></div>
-                   <div class="stat-col"><span class="stat-label">Vlhkosť</span><span class="stat-value${isEmpty ? ' empty' : ''}">${!isEmpty && data.hum ? data.hum+'%' : '-'}</span></div>`;
+                   <div class="stat-col"><span class="stat-label">Vlhkosť</span><span class="stat-value${hasClimate ? '' : ' empty'}">${humDisp}</span></div>`;
 
   const gaugeVal = isEmpty ? 0 : weight;
 
@@ -685,10 +694,11 @@ async function refreshData() {
       }
     }
 
-    // Spoločný senzor teploty a vlhkosti; zo starého merania sa hodnoty nepreberajú
+    // Spoločný senzor teploty a vlhkosti. Nový Google skript hodnoty dedí sám a posiela
+    // climateTimestamp; toto platí len pre starší skript bez tohto poľa.
     const shareClimate = (sourceId, targetIds) => {
       const source = map[sourceId];
-      if (!source) return;
+      if (!source || 'climateTimestamp' in source) return;
       const stale = isStale(source);
       targetIds.forEach(id => {
         if (map[id]) { map[id].temp = stale ? null : source.temp; map[id].hum = stale ? null : source.hum; }
