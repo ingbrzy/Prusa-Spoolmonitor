@@ -9,7 +9,7 @@
 <link rel="icon" href="./icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-  /* Farba patrí tlačiarni (s1–s7) a nemení sa podľa výberu. Poradie je overené pre farbosleposť. */
+  /* Farba patrí tlačiarni (s1–s4) a nemení sa podľa výberu. Poradie je overené pre farbosleposť. */
   :root {
     --orange: #E8500A;
     --dark: #1a1a1a;
@@ -20,7 +20,7 @@
     --card-bg: #ffffff;
     --grid: #e7e7e7;
     --axis: #c2c2c2;
-    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
     --s0: #777;
   }
   :root.dark-theme {
@@ -33,7 +33,7 @@
     --card-bg: #1e1e1e;
     --grid: #303030;
     --axis: #4a4a4a;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
     --s0: #999;
   }
 
@@ -135,15 +135,12 @@
 const API = 'https://script.google.com/macros/s/AKfycbx9NA0L-qwQbOMo56cndQx2ov1M8OLIXIx3dpwnrZzC2VDK3M8DjECEMTshmtWIJWNc/exec';
 
 const RANGES = [[1, '24 hodín'], [7, '7 dní'], [30, '30 dní'], [90, '90 dní']];
-// Kľúč je skupina so spoločným senzorom, rovnako ako climateGroup() v Google skripte
+// Len tlačiarne so senzorom. Kľúč je skupina so spoločným senzorom, rovnako ako climateGroup() v Google skripte
 const PRINTERS = {
-  'spool-01': ['PRUSA 01', 's1'],
-  'spool-02': ['PRUSA 02', 's2'],
-  'spool-03': ['PRUSA 03', 's3'],
-  'spool-04': ['PRUSA 04', 's4'],
-  'spool-05': ['PRUSA 05', 's5'],
-  'XL': ['XL', 's6'],
-  'XL2': ['XL2', 's7']
+  'spool-04': ['PRUSA 04', 's1'],
+  'spool-05': ['PRUSA 05', 's2'],
+  'XL': ['XL', 's3'],
+  'XL2': ['XL2', 's4']
 };
 const label = key => PRINTERS[key] ? PRINTERS[key][0] : key;
 const color = key => `var(--${PRINTERS[key] ? PRINTERS[key][1] : 's0'})`;
@@ -155,8 +152,8 @@ const HOUR = 3600000, DAY = 24 * HOUR;
 const query = new URLSearchParams(location.search);
 let days = parseInt(localStorage.getItem('chartDays')) || 1;
 if (!RANGES.some(r => r[0] === days)) days = 1;
-let only = query.get('tlaciaren'); // z karty: zobrazí sa len jej tlačiareň
-const hidden = new Set();
+const only = query.get('tlaciaren'); // z karty: zobrazí sa len jej tlačiareň
+const hidden = new Set(PRINTERS[only] ? Object.keys(PRINTERS).filter(k => k !== only) : []);
 let climate = null;
 let scriptReady = false;
 let requestNo = 0;
@@ -184,8 +181,6 @@ async function load() {
     const data = await getJson('?action=getClimateHistory&days=' + days);
     if (no !== requestNo) return;
     climate = data;
-    if (only && data.series[only]) Object.keys(data.series).forEach(k => { if (k !== only) hidden.add(k); });
-    only = null;
     render();
   } catch (e) {
     if (no !== requestNo) return;
@@ -239,12 +234,14 @@ function render() {
   if (!climate) return;
   const order = Object.keys(PRINTERS);
   const rank = k => order.includes(k) ? order.indexOf(k) : order.length;
-  const keys = Object.keys(climate.series).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-  const shown = keys.filter(k => !hidden.has(k));
+  const keys = [...new Set([...order, ...Object.keys(climate.series)])].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const chosen = keys.filter(k => !hidden.has(k));
+  const shown = chosen.filter(k => climate.series[k]);
+  const missing = chosen.filter(k => !climate.series[k]);
   renderPrinters(keys);
 
-  $('message').textContent = !keys.length ? 'Za toto obdobie zatiaľ nie sú žiadne merania. Senzory posielajú údaje približne každých 10 minút.'
-    : !shown.length ? 'Vyber aspoň jednu tlačiareň.' : '';
+  $('message').textContent = !chosen.length ? 'Vyber aspoň jednu tlačiareň.'
+    : missing.length ? 'Za toto obdobie nemajú merania: ' + missing.map(label).join(', ') + '.' : '';
   $('content').hidden = !shown.length;
   if (!shown.length) return;
 

@@ -601,13 +601,16 @@ function renderCard(spool, data, index, printerData) {
   const tempDisp = hasClimate && data.temp ? data.temp + '°C' : '-';
   const humDisp = hasClimate && data.hum ? data.hum + '%' : '-';
 
-  // Držiaky XL a XL2 majú jeden senzor na tlačiareň, ostatné majú vlastný
+  // Senzor teploty a vlhkosti majú len PRUSA 04, 05 (vlastný) a XL, XL2 (jeden na tlačiareň)
   const climateKey = spool.type.startsWith('XL') ? spool.type : spool.id;
-  const climateLink = `<a class="stat-col" href="./grafy.html?tlaciaren=${climateKey}" title="Zobraziť graf" draggable="false">`;
+  const hasSensor = ['spool-04', 'spool-05', 'XL', 'XL2'].includes(climateKey);
+  const climateCol = html => hasSensor
+    ? `<a class="stat-col" href="./grafy.html?tlaciaren=${climateKey}" title="Zobraziť graf" draggable="false">${html}</a>`
+    : `<div class="stat-col">${html}</div>`;
 
-  let statsHtml = `${climateLink}<span class="stat-label">Teplota</span><span class="stat-value${hasClimate ? '' : ' empty'}">${tempDisp}</span></a>
+  let statsHtml = `${climateCol(`<span class="stat-label">Teplota</span><span class="stat-value${hasClimate ? '' : ' empty'}">${tempDisp}</span>`)}
                    <div class="stat-col"><span class="stat-label">Dĺžka (m)</span><span class="stat-value${isEmpty ? ' empty' : ''}">${lengthDisp}</span></div>
-                   ${climateLink}<span class="stat-label">Vlhkosť</span><span class="stat-value${hasClimate ? '' : ' empty'}">${humDisp}</span></a>`;
+                   ${climateCol(`<span class="stat-label">Vlhkosť</span><span class="stat-value${hasClimate ? '' : ' empty'}">${humDisp}</span>`)}`;
 
   const gaugeVal = isEmpty ? 0 : weight;
 
