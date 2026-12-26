@@ -195,6 +195,8 @@
   .stat-label { font-size: 10px; color: var(--text-light); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; transition: font-size 0.3s; }
   .stat-value { font-size: 19px; font-weight: 700; color: var(--dark); line-height: 1.1; transition: font-size 0.3s; }
   .stat-value.empty { color: var(--text-light); }
+  a.stat-col { pointer-events: auto; text-decoration: none; border-radius: 6px; }
+  a.stat-col:hover .stat-label { color: var(--orange); text-decoration: underline; }
   .timestamp { font-size: 10px; color: var(--text-light); margin-top: 2px; text-align: center; transition: font-size 0.3s; }
 
   /* STATUS BADGE */
@@ -440,6 +442,7 @@
   <div style="display:flex; flex-wrap:wrap; gap:8px;">
     <button id="resetBtn" class="btn-icon" onclick="resetLayout()" title="Obnoviť predvolené rozloženie cievok" style="display: none;">⟲ RESET</button>
     <button class="btn-icon" onclick="refreshData()">↻ OBNOVIŤ</button>
+    <button class="btn-icon" onclick="location.href='./grafy.html'" title="Grafy teploty a vlhkosti">∿ GRAFY</button>
     <button class="btn-icon" onclick="location.href='./kalibracia.html'" title="Návod na kalibráciu váhy">⚖ KALIBRÁCIA</button>
     <button class="btn-icon" onclick="openConfig()">⚙ NASTAVENIA</button>
   </div>
@@ -598,9 +601,16 @@ function renderCard(spool, data, index, printerData) {
   const tempDisp = hasClimate && data.temp ? data.temp + '°C' : '-';
   const humDisp = hasClimate && data.hum ? data.hum + '%' : '-';
 
-  let statsHtml = `<div class="stat-col"><span class="stat-label">Teplota</span><span class="stat-value${hasClimate ? '' : ' empty'}">${tempDisp}</span></div>
+  // Senzor teploty a vlhkosti majú len PRUSA 04, 05 (vlastný) a XL, XL2 (jeden na tlačiareň)
+  const climateKey = spool.type.startsWith('XL') ? spool.type : spool.id;
+  const hasSensor = ['spool-04', 'spool-05', 'XL', 'XL2'].includes(climateKey);
+  const climateCol = html => hasSensor
+    ? `<a class="stat-col" href="./grafy.html?tlaciaren=${climateKey}" title="Zobraziť graf" draggable="false">${html}</a>`
+    : `<div class="stat-col">${html}</div>`;
+
+  let statsHtml = `${climateCol(`<span class="stat-label">Teplota</span><span class="stat-value${hasClimate ? '' : ' empty'}">${tempDisp}</span>`)}
                    <div class="stat-col"><span class="stat-label">Dĺžka (m)</span><span class="stat-value${isEmpty ? ' empty' : ''}">${lengthDisp}</span></div>
-                   <div class="stat-col"><span class="stat-label">Vlhkosť</span><span class="stat-value${hasClimate ? '' : ' empty'}">${humDisp}</span></div>`;
+                   ${climateCol(`<span class="stat-label">Vlhkosť</span><span class="stat-value${hasClimate ? '' : ' empty'}">${humDisp}</span>`)}`;
 
   const gaugeVal = isEmpty ? 0 : weight;
 

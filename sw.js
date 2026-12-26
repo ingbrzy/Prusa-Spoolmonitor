@@ -3,6 +3,7 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './kalibracia.html',
+  './grafy.html',
   './manifest.json',
   './MAS.png',
   './prusa.svg'
